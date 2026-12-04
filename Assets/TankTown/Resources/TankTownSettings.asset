@@ -76,7 +76,7 @@ MonoBehaviour:
   cameraMaxTurnSpeed: 135
   cameraMaxTurnAcceleration: 240
   floorHeight: 3.6
-  terraceHeight: 3.5
+  terraceHeight: 0
   trafficCarsPerCircuit: 24
   pedestriansPerBlock: 2
   pedestrianHitRadius: 0.95

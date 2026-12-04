@@ -14,14 +14,16 @@ namespace TankTown
             internal string Title, Detail, Badge;
             internal Color Color;
             internal Action Select;
-            internal Choice(string title, string detail, string badge, Color color, Action select)
-            { Title = title; Detail = detail; Badge = badge; Color = color; Select = select; }
+            internal MenuIcon Icon;
+            internal Choice(string title, string detail, string badge, Color color, Action select, MenuIcon icon = MenuIcon.None)
+            { Title = title; Detail = detail; Badge = badge; Color = color; Select = select; Icon = icon; }
         }
         private readonly TankTownGame game;
         private readonly TankTownMenuLayout menu;
         private readonly List<Choice> choices = new List<Choice>();
         private readonly List<RectTransform> cards = new List<RectTransform>();
         private readonly List<CanvasGroup> groups = new List<CanvasGroup>();
+        private readonly List<TankTownResultArt> arts = new List<TankTownResultArt>();
         private readonly List<Image> dots = new List<Image>();
         private readonly TankTownSettings navigationSettings;
         private readonly Text heading, subtitle, counter;
@@ -60,8 +62,10 @@ namespace TankTown
             counter.alignment = TextAnchor.MiddleCenter;
             heading.gameObject.SetActive(!actionsOnly); subtitle.gameObject.SetActive(!actionsOnly);
             counter.gameObject.SetActive(false);
-            var previous = menu.Button(menu.Layout, name + " previous", "‹", new Vector2(58, actionsOnly ? -626 : -641), new Vector2(58, 62), Ink, () => {Move(-1); ClearPointerFocus();});
-            var next = menu.Button(menu.Layout, name + " next", "›", new Vector2(1324, actionsOnly ? -626 : -641), new Vector2(58, 62), Ink, () => {Move(1); ClearPointerFocus();});
+            // Round toy arrows, level with the centre of the cards.
+            float arrowTop = (actionsOnly ? -670 : -685) + 46;
+            var previous = CreateArrow(menu, name + " previous", new Vector2(28, arrowTop), MenuIcon.Left, () => {Move(-1); ClearPointerFocus();});
+            var next = CreateArrow(menu, name + " next", new Vector2(1440 - 28 - 84, arrowTop), MenuIcon.Right, () => {Move(1); ClearPointerFocus();});
             previous.navigation = next.navigation = new Navigation { mode = Navigation.Mode.None };
         }
         private int Mod(int value) => choices.Count == 0 ? 0 : (value % choices.Count + choices.Count) % choices.Count;
@@ -72,37 +76,61 @@ namespace TankTown
             foreach (var card in cards) UnityEngine.Object.Destroy(card.gameObject);
             foreach (var dot in dots) UnityEngine.Object.Destroy(dot.gameObject);
             dots.Clear();
-            choices.Clear(); cards.Clear(); groups.Clear(); choices.AddRange(items);
+            choices.Clear(); cards.Clear(); groups.Clear(); arts.Clear(); choices.AddRange(items);
             target = selected + items.Length; position = target; armed = false; repeatAt = 0;
             heading.text = title; subtitle.text = detail;
+            heading.gameObject.SetActive(!actionsOnly && !string.IsNullOrEmpty(title));
             subtitle.gameObject.SetActive(!actionsOnly && !string.IsNullOrEmpty(detail));
             for (int i = 0; i < items.Length * 3; i++)
             {
                 int index = i % items.Length; var item = items[index];
-                var button = CreateAction(menu, menu.Layout, "Carousel card " + i, item.Title, Vector2.zero, new Vector2(460,108), item.Color, null);
+                var button = CreateAction(menu, menu.Layout, "Carousel card " + i, item.Title, Vector2.zero, new Vector2(460,108), item.Color, null, item.Icon);
                 var panel = button.gameObject;
                 var rect = (RectTransform)panel.transform; rect.pivot = Vector2.one * .5f;
                 button.navigation = new Navigation { mode = Navigation.Mode.None };
                 button.onClick.AddListener(() => { if (Selected == index) Confirm(); else { int delta = index - Selected; if (delta > items.Length / 2) delta -= items.Length; if (delta < -items.Length / 2) delta += items.Length; target += delta; } });
-                cards.Add(rect); groups.Add(panel.AddComponent<CanvasGroup>());
+                cards.Add(rect); groups.Add(panel.AddComponent<CanvasGroup>()); arts.Add((TankTownResultArt)button.targetGraphic); arts[arts.Count - 1].Dimmable = true;
             }
             for (int i = 0; i < items.Length; i++)
-                dots.Add(menu.Panel(menu.Layout, "Menu position " + i, new Vector2(720 + (i - (items.Length-1)*.5f)*24 - 5, actionsOnly ? -742 : -762), new Vector2(10,10), Color.white).GetComponent<Image>());
+            {
+                var dot = menu.Panel(menu.Layout, "Menu position " + i, Vector2.zero, new Vector2(12, 12), Color.white).GetComponent<Image>();
+                // A finer slice keeps the small pill round.
+                dot.pixelsPerUnitMultiplier = 3;
+                dots.Add(dot);
+            }
             Tick(0);
         }
-        internal static Button CreateAction(TankTownMenuLayout layout, Transform parent, string name, string label, Vector2 point, Vector2 size, Color tint, Action action)
+        internal static Button CreateAction(TankTownMenuLayout layout, Transform parent, string name, string label, Vector2 point, Vector2 size, Color tint, Action action, MenuIcon icon = MenuIcon.None)
         {
             var panel = layout.Panel(parent, name, point, size, Color.clear);
             panel.GetComponent<Image>().raycastTarget = true;
             var surface = new GameObject("Action surface", typeof(RectTransform), typeof(TankTownResultArt));
             surface.transform.SetParent(panel.transform, false);
             var rect = (RectTransform)surface.transform; rect.sizeDelta = size;
-            var graphic = surface.GetComponent<TankTownResultArt>(); graphic.Initialize(ResultArtKind.MenuAction, tint);
-            layout.Label(panel.transform, "Action label", label, new Vector2(24, -2), new Vector2(size.x-48,size.y-12), size.y > 90 ? 40 : 29, Color.white).alignment = TextAnchor.MiddleCenter;
+            var graphic = surface.GetComponent<TankTownResultArt>(); graphic.Initialize(ResultArtKind.MenuAction, tint); graphic.SetIcon(icon);
+            // The picture badge sits at the left of the face; the caption fills the rest.
+            float left = icon == MenuIcon.None ? 24 : size.y * .95f;
+            var text = layout.Label(panel.transform, "Action label", label, new Vector2(left, -2), new Vector2(size.x - left - 30, size.y * .9f - 6), size.y > 90 ? 40 : 29, Color.white);
+            text.alignment = TextAnchor.MiddleCenter;
+            var depth = text.gameObject.AddComponent<Shadow>(); depth.effectColor = new Color(.04f, .05f, .16f, .5f); depth.effectDistance = new Vector2(0, -3);
             var button = panel.AddComponent<Button>(); button.targetGraphic = graphic;
             button.navigation = new Navigation { mode = Navigation.Mode.None };
             button.onClick.AddListener(ClearPointerFocus);
             if(action != null) button.onClick.AddListener(() => action());
+            return button;
+        }
+        private static Button CreateArrow(TankTownMenuLayout layout, string name, Vector2 point, MenuIcon direction, Action action)
+        {
+            var panel = layout.Panel(layout.Layout, name, point, new Vector2(84, 88), Color.clear);
+            panel.GetComponent<Image>().raycastTarget = true;
+            var surface = new GameObject("Arrow surface", typeof(RectTransform), typeof(TankTownResultArt));
+            surface.transform.SetParent(panel.transform, false);
+            ((RectTransform)surface.transform).sizeDelta = new Vector2(84, 88);
+            var graphic = surface.GetComponent<TankTownResultArt>(); graphic.Initialize(ResultArtKind.MenuArrow, Color.white); graphic.SetIcon(direction);
+            var button = panel.AddComponent<Button>(); button.targetGraphic = graphic;
+            var colors = button.colors; colors.highlightedColor = new Color(1, 1, .85f); colors.pressedColor = new Color(.75f, .85f, .9f); button.colors = colors;
+            button.onClick.AddListener(() => action());
+            panel.AddComponent<TankTownMenuHover>().Initialize(button, (RectTransform)surface.transform);
             return button;
         }
         internal void Caption(string title, string detail) { heading.text = title; subtitle.text = detail; }
@@ -129,13 +157,29 @@ namespace TankTown
             {
                 float delta = Mathf.Repeat(i - position + cards.Count * .5f, cards.Count) - cards.Count * .5f;
                 float distance = Mathf.Abs(delta);
-                var rect = cards[i]; rect.anchoredPosition = new Vector2(720 + delta * 415, actionsOnly ? -670 : -685);
-                rect.localScale = Vector3.one * Mathf.Max(.65f, 1 - distance * .2f);
+                // Side cards sit a little apart and smaller, so the centred card's ring and glow never touch them.
+                var rect = cards[i]; rect.anchoredPosition = new Vector2(720 + delta * 432, actionsOnly ? -670 : -685);
+                rect.localScale = Vector3.one * Mathf.Max(.65f, 1 - distance * .26f);
                 rect.localRotation = Quaternion.identity;
-                groups[i].alpha = Mathf.Clamp01((2 - distance) / .65f) * Mathf.Clamp01(1 - distance * .34f) * (ConfirmEnabled ? 1 : .55f);
+                groups[i].alpha = Mathf.Clamp01((2 - distance) / .65f) * Mathf.Clamp01(1 - distance * .1f) * (ConfirmEnabled ? 1 : .55f);
                 groups[i].interactable = ConfirmEnabled && distance < 1.7f; groups[i].blocksRaycasts = distance < 1.7f;
+                // The centred card wears its ring and shine; the others stay still and cost nothing to redraw.
+                float focus = Mathf.Clamp01(1 - distance * 1.6f) * (ConfirmEnabled ? 1 : .35f);
+                arts[i].SetMotion(focus, focus > 0 ? now : -1);
             }
-            for(int i=0;i<dots.Count;i++) {dots[i].color = i==Selected ? choices[i].Color : actionsOnly ? new Color(.2f,.15f,.35f,.2f) : new Color(1,1,1,.4f); dots[i].rectTransform.localScale = Vector3.one*(i==Selected?1.35f:1);}
+            // Position dots: the selected one becomes a pill in its card's colour.
+            float total = 0;
+            for (int i = 0; i < dots.Count; i++) total += (i == Selected ? 34 : 12) + (i > 0 ? 10 : 0);
+            float x = 720 - total * .5f, y = actionsOnly ? -752 : -770;
+            for (int i = 0; i < dots.Count; i++)
+            {
+                bool on = i == Selected; float width = on ? 34 : 12, height = on ? 14 : 12;
+                dots[i].rectTransform.sizeDelta = new Vector2(width, height);
+                dots[i].rectTransform.anchoredPosition = new Vector2(x, y + (height - 12) * .5f);
+                dots[i].rectTransform.localScale = Vector3.one;
+                dots[i].color = on ? choices[i].Color : actionsOnly ? new Color(.2f, .15f, .35f, .25f) : new Color(1, 1, 1, .5f);
+                x += width + 10;
+            }
             if (cards.Count > 0) cards[(target % cards.Count + cards.Count) % cards.Count].SetAsLastSibling();
         }
     }

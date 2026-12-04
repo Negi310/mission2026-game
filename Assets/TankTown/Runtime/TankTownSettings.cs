@@ -99,7 +99,8 @@ namespace TankTown
         [Range(.6f, 3)] public float pillarWidth = 1.8f;
         [Range(0, 1)] public float stabilityMargin = .25f;
         [Min(2)] public float floorHeight = 3.6f;
-        [Range(0, 5)] public float terraceHeight = 3.5f;
+        // Height of the rolling hills between junctions; 0 keeps every town flat.
+        [Range(0, 5)] public float terraceHeight = 0;
         [Header("City traffic")]
         [Range(6, 40)] public int trafficCarsPerCircuit = 24;
         [Range(1, 12)] public int pedestriansPerBlock = 2;

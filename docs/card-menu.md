@@ -41,3 +41,24 @@ PCのChrome/Edgeで「ハンドル接続」からBLE UART機器を選択でき�
 
 公開先: https://negi310.github.io/mission2026-game/
 圧縮と展開フォールバックの説明: https://docs.unity3d.com/6000.3/Documentation/Manual/webgl-deploying.html
+
+## ボタンの見た目
+
+メニューのボタンは、すべて同じ作りのおもちゃのボタンです（タイトル・一時停止・リザルト・遊び方の「もどる」）。
+
+- 厚みのある土台と影、白い縁、細い色の枠、光沢のある面、左の絵のバッジ。枠に点や星の飾りは付けません。
+- 絵: いつもの街（家とビル）、大きな街（高いビル3本）、お菓子の街（ぺろぺろキャンディ）、遊園地（観覧車）、あそびかた（？）、つづける（再生）、タイトルへ（家）、もういちど（回る矢印）、きろく（星）、もどる（左向きの矢印）。
+- 中央のカードは、ぴったり沿う白い輪と、外へ向かって薄れるやわらかい光で囲みます。光沢がおよそ2秒ごとに横切ります。点滅はしません。両側のカードは少し小さく、落ち着いた色で描き、中央の輪や光と重ならない間隔を空けます。
+- 左右の矢印は丸い立体のボタン、位置の点は選択中だけがカードの色の長丸になります。
+- 一時停止の画面には見出しを出しません（以前の「ひとやすみ」）。止まった街がボタンの上に見えます。
+
+絵はすべて `TankTownResultArt` が頂点で描くので、画像ファイルは増えません。中央のカードだけが毎フレーム描き直されます。
+
+|変更前|変更後|
+|---|---|
+|![変更前のタイトル](images/menu-buttons-title-before.png)|![変更後のタイトル](images/menu-buttons-title-after.png)|
+|![変更前の一時停止](images/menu-buttons-pause-before.png)|![変更後の一時停止](images/menu-buttons-pause-after.png)|
+|![変更前のリザルト](images/menu-buttons-results-before.png)|![変更後のリザルト](images/menu-buttons-results-after.png)|
+|![変更前の遊び方](images/menu-buttons-help-before.png)|![変更後の遊び方](images/menu-buttons-help-after.png)|
+
+リザルトのボタンが淡いのは、表示直後に誤って決定しないよう押せなくしている間の表示です。

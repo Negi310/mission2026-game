@@ -3,7 +3,9 @@ using UnityEngine.UI;
 
 namespace TankTown
 {
-    internal enum ResultArtKind { Panel, Details, Emblem, Action, Party, Confetti, TitleDecor, TitleAction, Guide, MenuAction }
+    internal enum ResultArtKind { Panel, Details, Emblem, Action, Party, Confetti, TitleDecor, TitleAction, Guide, MenuAction, MenuArrow }
+    // Pictures on the menu buttons' badges, and the direction of a carousel arrow.
+    internal enum MenuIcon { None, Town, BigCity, Candy, Amusement, Help, Play, Home, Retry, Records, Back, Left, Right }
 
     // Bright toy-like vector artwork. Decorations never intercept result controls.
     public sealed class TankTownResultArt : MaskableGraphic
@@ -15,12 +17,17 @@ namespace TankTown
         internal static readonly Color Purple = new Color(.53f, .29f, .91f);
         private static readonly Color[] Palette = { Pink, Yellow, Aqua, Purple, new Color(.36f, .88f, .30f), new Color(1, .49f, .13f) };
         private ResultArtKind kind;
+        private MenuIcon icon;
+        // Set for carousel cards, which are drawn softer while away from the centre.
+        internal bool Dimmable { get; set; }
         private Color accent;
         private float progress, sweep = -1;
         private Rect bounds;
 
         internal void Initialize(ResultArtKind type, Color highlight)
         { kind = type; accent = highlight; raycastTarget = false; SetVerticesDirty(); }
+        internal void SetIcon(MenuIcon value)
+        { if (icon == value) return; icon = value; SetVerticesDirty(); }
         internal void SetAccent(Color value)
         { if (accent == value) return; accent = value; SetVerticesDirty(); }
         internal void SetMotion(float value, float time = -1)
@@ -32,7 +39,9 @@ namespace TankTown
         {
             vh.Clear(); bounds = rectTransform.rect;
             if (kind == ResultArtKind.Emblem) DrawEmblem(vh);
-            else if (kind == ResultArtKind.Action || kind == ResultArtKind.TitleAction || kind == ResultArtKind.MenuAction) DrawAction(vh);
+            else if (kind == ResultArtKind.MenuAction) DrawMenuAction(vh);
+            else if (kind == ResultArtKind.MenuArrow) DrawMenuArrow(vh);
+            else if (kind == ResultArtKind.Action || kind == ResultArtKind.TitleAction) DrawAction(vh);
             else if (kind == ResultArtKind.Party || kind == ResultArtKind.Confetti) DrawParty(vh);
             else if (kind == ResultArtKind.TitleDecor) DrawTitleDecor(vh);
             else DrawPanel(vh);
@@ -104,13 +113,6 @@ namespace TankTown
         private void DrawAction(VertexHelper vh)
         {
             float w = bounds.width, h = bounds.height;
-            if (kind == ResultArtKind.MenuAction)
-            {
-                Rounded(vh, 0, 8, w, h - 8, 25, Color.Lerp(accent, Ink, .55f), Color.Lerp(accent, Ink, .55f));
-                Rounded(vh, 0, 0, w, h - 9, 25, Color.Lerp(accent, Color.white, .1f), accent);
-                Line(vh, new Vector2(25, 10), new Vector2(w - 25, 10), 3, new Color(1,1,1,.4f));
-                return;
-            }
             if (kind == ResultArtKind.TitleAction)
             {
                 var shadow = new Color(Ink.r, Ink.g, Ink.b, .15f);
@@ -174,6 +176,182 @@ namespace TankTown
             }
         }
 
+        // Menu cards: a chunky toy button with a glossy face and a picture badge.
+        // focus (0-1) is how centred the card is in its carousel; the centred card wears a white ring and a soft glow.
+        private void DrawMenuAction(VertexHelper vh)
+        {
+            // Cards beside the centred one are drawn in a softer tone, so the choice stands out without fading to a muddle.
+            var own = accent;
+            if (Dimmable)
+            {
+                float lum = accent.r * .3f + accent.g * .59f + accent.b * .11f;
+                accent = Color.Lerp(accent, new Color(lum * .9f + .08f, lum * .92f + .1f, lum * .9f + .16f), .38f * (1 - Mathf.Clamp01(progress)));
+            }
+            try { DrawMenuCard(vh); } finally { accent = own; }
+        }
+
+        private void DrawMenuCard(VertexHelper vh)
+        {
+            float w = bounds.width, h = bounds.height, focus = Mathf.Clamp01(progress), time = Mathf.Max(0, sweep);
+            float depth = Mathf.Clamp(h * .09f, 5, 10), faceH = h - depth, r = Mathf.Min(30, faceH * .34f);
+            var deep = Color.Lerp(accent, Ink, .58f);
+            var frame = Color.Lerp(accent, Ink, .3f);
+            if (focus > .01f)
+            {
+                // A glow that fades away from the card, and a white ring hugging it so the edge reads as one bold line.
+                const float gap = 0, ring = 4, glow = 12, reach = gap + ring + glow;
+                var soft = Color.Lerp(accent, Color.white, .45f); soft.a = .5f * focus;
+                var clear = soft; clear.a = 0;
+                RoundedRing(vh, -reach, -reach, w + reach * 2, h + reach * 2, r + reach, reach, soft, clear);
+                var white = new Color(1, 1, 1, focus);
+                RoundedRing(vh, -gap - ring, -gap - ring, w + (gap + ring) * 2, h + (gap + ring) * 2, r + gap + ring, ring, white, white);
+            }
+            var shadow = new Color(Ink.r, Ink.g, Ink.b, .26f);
+            Rounded(vh, 4, depth + 5, w - 8, faceH, r, shadow, shadow);
+            Rounded(vh, 0, depth, w, faceH, r, deep, Color.Lerp(deep, Ink, .25f));
+            Rounded(vh, 0, 0, w, faceH, r, Color.white, Color.Lerp(Color.white, accent, .3f));
+            const float rim = 3, band = 5;
+            Rounded(vh, rim, rim, w - rim * 2, faceH - rim * 2, r - rim, Color.Lerp(frame, Color.white, .12f), frame);
+            float fx = rim + band, fy = rim + band, fw = w - fx * 2, fh = faceH - fy * 2, fr = Mathf.Max(4, r - rim - band);
+            Rounded(vh, fx, fy, fw, fh, fr, Color.Lerp(accent, Color.white, .3f), Color.Lerp(accent, deep, .16f));
+            var shade = new Color(Ink.r, Ink.g, Ink.b, .16f);
+            Rounded(vh, fx + 2, fy + fh * .55f, fw - 4, fh * .45f - 1, Mathf.Max(3, fr - 2), new Color(Ink.r, Ink.g, Ink.b, 0), shade);
+            Rounded(vh, fx + 6, fy + 3, fw - 12, fh * .42f, Mathf.Max(3, fr - 3), new Color(1, 1, 1, .36f), new Color(1, 1, 1, .05f));
+            if (icon != MenuIcon.None) Badge(vh, fx + fh * .5f + 4, fy + fh * .5f, fh * .38f, deep);
+            if (focus > .5f)
+            {
+                // A soft shine passes over the centred card about every two seconds.
+                float slant = fh * .45f, width = 26, travel = fw - fr * 2 - width - slant;
+                float x = fx + fr + slant + Mathf.Repeat(time * .55f, 1.15f) / 1.15f * travel;
+                if (travel > 0)
+                {
+                    var shine = new Color(1, 1, 1, .28f * (focus - .5f) * 2);
+                    Quad(vh, new Vector2(x, fy), new Vector2(x + width, fy), new Vector2(x + width - slant, fy + fh), new Vector2(x - slant, fy + fh), shine);
+                }
+            }
+        }
+
+        // Round arrow buttons beside a carousel.
+        private void DrawMenuArrow(VertexHelper vh)
+        {
+            float w = bounds.width, h = bounds.height, size = Mathf.Min(w, h - 6), cx = w * .5f, cy = size * .5f;
+            float rr = size * .5f;
+            var shadow = new Color(Ink.r, Ink.g, Ink.b, .3f);
+            Circle(vh, cx + 2, cy + 8, rr, shadow);
+            Circle(vh, cx, cy + 5, rr, new Color(.04f, .1f, .2f));
+            Circle(vh, cx, cy, rr, Color.white);
+            Circle(vh, cx, cy, rr - 3.5f, new Color(.11f, .22f, .36f));
+            Circle(vh, cx, cy - rr * .1f, rr - 9, new Color(.17f, .32f, .5f));
+            Rounded(vh, cx - rr * .45f, cy - rr * .72f, rr * .9f, rr * .38f, rr * .19f, new Color(1, 1, 1, .3f), new Color(1, 1, 1, .02f));
+            float s = rr * .42f, d = icon == MenuIcon.Left ? -1 : 1;
+            Triangle(vh, new Vector2(cx + d * s * 1.05f, cy), new Vector2(cx - d * s * .7f, cy - s), new Vector2(cx - d * s * .7f, cy + s), Color.white);
+        }
+
+        private void Badge(VertexHelper vh, float cx, float cy, float radius, Color ink)
+        {
+            Dot(vh, cx, cy + 3, radius + 2, new Color(Ink.r, Ink.g, Ink.b, .3f));
+            Dot(vh, cx, cy, radius + 2, ink);
+            Dot(vh, cx, cy, radius, Color.white);
+            Dot(vh, cx, cy, radius - 3, Color.Lerp(accent, Color.white, .82f));
+            float s = radius * .62f;
+            var light = Color.white;
+            switch (icon)
+            {
+                case MenuIcon.Town:
+                    Box(vh, cx - s * .95f, cy - s * .15f, s * .8f, s * .95f, ink);
+                    Triangle(vh, new Vector2(cx - s * 1.05f, cy - s * .12f), new Vector2(cx - s * .55f, cy - s * .62f), new Vector2(cx - s * .05f, cy - s * .12f), ink);
+                    Box(vh, cx + s * .1f, cy - s * .55f, s * .85f, s * 1.35f, ink);
+                    for (int y = 0; y < 3; y++) for (int x = 0; x < 2; x++) Box(vh, cx + s * (.22f + x * .38f), cy - s * (.4f - y * .38f), s * .2f, s * .2f, light);
+                    Box(vh, cx - s * .66f, cy + s * .35f, s * .22f, s * .45f, light);
+                    break;
+                case MenuIcon.BigCity:
+                    float[] heights = { 1.05f, 1.6f, 1.25f };
+                    for (int i = 0; i < 3; i++)
+                    {
+                        float left = cx - s * 1.0f + i * s * .68f, top = cy + s * .8f - s * heights[i];
+                        Box(vh, left, top, s * .58f, s * heights[i], ink);
+                        for (int k = 0; k < Mathf.RoundToInt(heights[i] * 3) - 1; k++) Box(vh, left + s * .2f, top + s * (.16f + k * .3f), s * .18f, s * .14f, light);
+                    }
+                    break;
+                case MenuIcon.Candy:
+                    Line(vh, new Vector2(cx, cy + s * .1f), new Vector2(cx + s * .1f, cy + s * 1.05f), s * .2f, ink);
+                    Dot(vh, cx, cy - s * .25f, s * .72f, ink);
+                    Dot(vh, cx, cy - s * .25f, s * .5f, light);
+                    Dot(vh, cx, cy - s * .25f, s * .3f, ink);
+                    Dot(vh, cx + s * .06f, cy - s * .28f, s * .12f, light);
+                    break;
+                case MenuIcon.Amusement:
+                    Line(vh, new Vector2(cx, cy - s * .2f), new Vector2(cx - s * .62f, cy + s * 1.0f), s * .17f, ink);
+                    Line(vh, new Vector2(cx, cy - s * .2f), new Vector2(cx + s * .62f, cy + s * 1.0f), s * .17f, ink);
+                    Dot(vh, cx, cy - s * .2f, s * .82f, ink);
+                    Dot(vh, cx, cy - s * .2f, s * .64f, light);
+                    for (int i = 0; i < 4; i++)
+                    {
+                        float a = i * Mathf.PI / 4;
+                        var arm = new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * s * .66f;
+                        Line(vh, new Vector2(cx, cy - s * .2f) - arm, new Vector2(cx, cy - s * .2f) + arm, s * .1f, ink);
+                    }
+                    for (int i = 0; i < 8; i++)
+                    {
+                        float a = i * Mathf.PI / 4 + Mathf.PI / 8;
+                        Dot(vh, cx + Mathf.Cos(a) * s * .78f, cy - s * .2f + Mathf.Sin(a) * s * .78f, s * .14f, accent);
+                    }
+                    Dot(vh, cx, cy - s * .2f, s * .16f, ink);
+                    break;
+                case MenuIcon.Help:
+                    Arc(vh, new Vector2(cx, cy - s * .38f), s * .46f, 200, 410, s * .28f, ink);
+                    Stroke(vh, new Vector2(cx + s * .2f, cy - s * .02f), new Vector2(cx, cy + s * .32f), s * .28f, ink);
+                    Dot(vh, cx, cy + s * .74f, s * .18f, ink);
+                    break;
+                case MenuIcon.Play:
+                    Triangle(vh, new Vector2(cx - s * .45f, cy - s * .78f), new Vector2(cx + s * .85f, cy), new Vector2(cx - s * .45f, cy + s * .78f), ink);
+                    break;
+                case MenuIcon.Home:
+                    Triangle(vh, new Vector2(cx - s * .95f, cy - s * .02f), new Vector2(cx, cy - s * .9f), new Vector2(cx + s * .95f, cy - s * .02f), ink);
+                    Box(vh, cx - s * .66f, cy - s * .1f, s * 1.32f, s * .95f, ink);
+                    Box(vh, cx - s * .17f, cy + s * .3f, s * .34f, s * .55f, light);
+                    break;
+                case MenuIcon.Retry:
+                    Arc(vh, new Vector2(cx, cy), s * .62f, -40, 230, s * .25f, ink);
+                    float end = -40 * Mathf.Deg2Rad;
+                    var tip = new Vector2(cx + Mathf.Cos(end) * s * .62f, cy + Mathf.Sin(end) * s * .62f);
+                    Triangle(vh, tip + new Vector2(-s * .45f, -s * .2f), tip + new Vector2(s * .38f, -s * .38f), tip + new Vector2(s * .08f, s * .42f), ink);
+                    break;
+                case MenuIcon.Records:
+                    Star(vh, cx, cy + s * .05f, s * 1.0f, s * .44f, -90, ink);
+                    Star(vh, cx, cy + s * .05f, s * .66f, s * .28f, -90, Yellow);
+                    break;
+                case MenuIcon.Back:
+                    Triangle(vh, new Vector2(cx - s * .95f, cy), new Vector2(cx - s * .1f, cy - s * .72f), new Vector2(cx - s * .1f, cy + s * .72f), ink);
+                    Box(vh, cx - s * .2f, cy - s * .26f, s * 1.05f, s * .52f, ink);
+                    break;
+            }
+        }
+
+        // A thick line with round ends, and an arc of them, so joints never show gaps.
+        private void Stroke(VertexHelper vh, Vector2 a, Vector2 b, float width, Color tint)
+        {
+            Line(vh, a, b, width, tint); Dot(vh, a.x, a.y, width * .5f, tint); Dot(vh, b.x, b.y, width * .5f, tint);
+        }
+        private void Arc(VertexHelper vh, Vector2 center, float radius, float from, float to, float width, Color tint)
+        {
+            const int steps = 12;
+            var previous = center + new Vector2(Mathf.Cos(from * Mathf.Deg2Rad), Mathf.Sin(from * Mathf.Deg2Rad)) * radius;
+            for (int i = 1; i <= steps; i++)
+            {
+                float a = Mathf.Lerp(from, to, i / (float)steps) * Mathf.Deg2Rad;
+                var next = center + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * radius;
+                Stroke(vh, previous, next, width, tint); previous = next;
+            }
+        }
+        private void Dot(VertexHelper vh, float x, float y, float radius, Color tint) => Starburst(vh, x, y, radius, radius, 7, tint);
+        private void Box(VertexHelper vh, float x, float y, float w, float h, Color tint)
+            => Quad(vh, new Vector2(x, y), new Vector2(x + w, y), new Vector2(x + w, y + h), new Vector2(x, y + h), tint);
+        private void Quad(VertexHelper vh, Vector2 a, Vector2 b, Vector2 c, Vector2 d, Color tint)
+        {
+            Triangle(vh, a, b, c, tint); Triangle(vh, a, c, d, tint);
+        }
+
         private Vector3 Point(float x, float y) => new Vector3(bounds.xMin + x, bounds.yMax - y);
         private void Triangle(VertexHelper vh, Vector2 a, Vector2 b, Vector2 c, Color tint)
         {
@@ -200,6 +378,32 @@ namespace TankTown
             }
             int count = 4 * (segments + 1);
             for (int i = 0; i < count; i++) vh.AddTriangle(n, n + 1 + i, n + 1 + (i + 1) % count);
+        }
+        // A band along the inside of a rounded rectangle; the outer edge takes outer, the inner edge inner, so it can fade.
+        private void RoundedRing(VertexHelper vh, float x, float y, float w, float h, float radius, float thickness, Color inner, Color outer)
+        {
+            radius = Mathf.Min(radius, Mathf.Min(w, h) * .5f);
+            float innerRadius = Mathf.Max(0, radius - thickness);
+            int n = vh.currentVertCount;
+            const int segments = 8;
+            for (int corner = 0; corner < 4; corner++)
+            {
+                float cx = corner < 2 ? x + w - radius : x + radius;
+                float cy = corner == 0 || corner == 3 ? y + radius : y + h - radius;
+                for (int i = 0; i <= segments; i++)
+                {
+                    float angle = (-90 + corner * 90 + i * 90f / segments) * Mathf.Deg2Rad;
+                    var direction = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
+                    vh.AddVert(Point(cx + direction.x * radius, cy + direction.y * radius), outer, Vector2.zero);
+                    vh.AddVert(Point(cx + direction.x * innerRadius, cy + direction.y * innerRadius), inner, Vector2.zero);
+                }
+            }
+            int count = 4 * (segments + 1);
+            for (int i = 0; i < count; i++)
+            {
+                int a = n + i * 2, b = n + (i + 1) % count * 2;
+                vh.AddTriangle(a, b, b + 1); vh.AddTriangle(a, b + 1, a + 1);
+            }
         }
         private void Circle(VertexHelper vh, float x, float y, float radius, Color tint)
             => Starburst(vh, x, y, radius, radius, 32, tint);

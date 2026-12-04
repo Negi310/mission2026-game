@@ -119,8 +119,14 @@ namespace TankTown.Tests
             }
             Assert.That(signatures.Count, Is.EqualTo(100));
             Assert.That(combinations.Count, Is.EqualTo(18), "All three shapes must occur with all six item colors");
+            // Every town is flat: no junction is raised, whatever the seed.
             var different = new TownLayout(game.Settings, game.CitySeed + 1, game.World.RoadWidth);
-            Assert.That(different.JunctionHeight(0, 0), Is.Not.EqualTo(same.JunctionHeight(0, 0)));
+            int half = game.Settings.cityHalfBlocks;
+            for (int x = -half - 1; x <= half + 1; x++) for (int z = -half - 1; z <= half + 1; z++)
+            {
+                Assert.That(same.JunctionHeight(x, z), Is.Zero, $"junction {x},{z} must be level");
+                Assert.That(different.JunctionHeight(x, z), Is.Zero, $"junction {x},{z} must be level with another seed");
+            }
             yield return null;
         }
 

@@ -95,7 +95,7 @@ namespace TankTown.Tests
             {
                 canvas.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
                 var layout = new TankTownMenuLayout("Font layout", canvas.transform, font, style, Color.clear);
-                string[] samples = { "ひとやすみ", "TANK TOWN", "—", "もどる" };
+                string[] samples = { "つづける", "TANK RUSH!", "—", "もどる" };
                 int[] sizes = { 72, 92, 86, 29 };
                 float[] heights = { 125, 125, 110, 38 };
                 var missing = new System.Collections.Generic.List<string>();

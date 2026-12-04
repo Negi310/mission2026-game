@@ -109,9 +109,9 @@ namespace TankTown
         private void ResetActions()
         {
             actions.Set("", "", new[] {
-                new TankTownCardCarousel.Choice("もういちど！", "", "", Pink, () => RunAction(game.StartOrRestart)),
-                new TankTownCardCarousel.Choice("きろく", "", "", Purple, ToggleDetails),
-                new TankTownCardCarousel.Choice("タイトルへ", "", "", new Color(.05f,.7f,.92f), () => RunAction(game.ReturnToTitle))
+                new TankTownCardCarousel.Choice("もういちど！", "", "", Pink, () => RunAction(game.StartOrRestart), MenuIcon.Retry),
+                new TankTownCardCarousel.Choice("きろく", "", "", Purple, ToggleDetails, MenuIcon.Records),
+                new TankTownCardCarousel.Choice("タイトルへ", "", "", new Color(.05f,.7f,.92f), () => RunAction(game.ReturnToTitle), MenuIcon.Home)
             });
         }
         internal bool Confirm()
