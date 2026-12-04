@@ -368,24 +368,17 @@ namespace TankTown.Tests
         }
 
         [UnityTest]
-        public IEnumerator VehicleClimbsAndFollowsTheRealRoadSurface()
+        public IEnumerator VehicleFollowsTheFlatRoadSurface()
         {
             var body = game.Tank.GetComponent<Rigidbody>();
             game.Input.useHardware = true; game.Input.SetWheel(0);
-            float rise = 0; Vector3 start = Vector3.zero; bool reverse = false;
-            int half = game.Settings.cityHalfBlocks; float spacing = game.Settings.blockSpacing;
-            for (int x = -half; x <= half; x++) for (int z = -half; z < half; z++)
-            {
-                float change = game.World.Layout.JunctionHeight(x, z + 1) - game.World.Layout.JunctionHeight(x, z);
-                if (Mathf.Abs(change) <= rise) continue;
-                rise = Mathf.Abs(change); reverse = change < 0;
-                start = new Vector3(x * spacing, 0, (reverse ? z + 1 : z) * spacing + (reverse ? -8 : 8));
-            }
-            Assert.That(rise, Is.GreaterThan(.5f));
-            body.position = game.World.GroundPoint(start, game.Settings.rideHeight);
-            body.rotation = Quaternion.Euler(0, reverse ? 180 : 0, 0); body.linearVelocity = Vector3.zero;
+            int half = game.Settings.cityHalfBlocks;
+            for (int x = -half - 1; x <= half + 1; x++) for (int z = -half - 1; z <= half + 1; z++)
+                Assert.That(game.World.Layout.JunctionHeight(x, z), Is.Zero, "The town must have no slopes");
+            body.position = game.World.GroundPoint(new Vector3(0, 0, 8), game.Settings.rideHeight);
+            body.rotation = Quaternion.identity; body.linearVelocity = Vector3.zero;
             game.Tank.transform.SetPositionAndRotation(body.position, body.rotation); Physics.SyncTransforms();
-            var origin = body.position; var direction = reverse ? Vector3.back : Vector3.forward;
+            var origin = body.position; var direction = Vector3.forward;
             float startHeight = body.position.y, maxPitch = 0;
             yield return null;
             for (int i = 0; i < 200; i++)
@@ -395,8 +388,8 @@ namespace TankTown.Tests
                 if (Vector3.Dot(body.position - origin, direction) > 30) break;
             }
             Assert.That(Vector3.Dot(body.position - origin, direction), Is.GreaterThan(30));
-            Assert.That(body.position.y, Is.GreaterThan(startHeight + rise * .7f));
-            Assert.That(maxPitch, Is.GreaterThan(.07f), "The tank must pitch upward on a generated slope");
+            Assert.That(body.position.y, Is.EqualTo(startHeight).Within(.1f), "The road must stay level");
+            Assert.That(maxPitch, Is.LessThan(.04f), "The tank must not tilt on the flat town");
             Assert.That(Physics.Raycast(body.position + Vector3.up, Vector3.down, out var ground, 5, TownPhysics.GroundMask), Is.True);
             Assert.That(body.position.y - ground.point.y, Is.EqualTo(game.Settings.rideHeight).Within(.25f));
             Assert.That(game.Crashes, Is.Zero);
@@ -477,7 +470,7 @@ namespace TankTown.Tests
         }
 
         [UnityTest]
-        public IEnumerator VariedPlotsAndPickupsStandOnTheElevatedGround()
+        public IEnumerator VariedPlotsAndPickupsStandOnTheFlatGround()
         {
             var widths = new System.Collections.Generic.HashSet<float>();
             var floors = new System.Collections.Generic.HashSet<int>();
@@ -490,13 +483,13 @@ namespace TankTown.Tests
                 foreach (var post in building.Blocks.FindAll(x => x.Foundation))
                     Assert.That(game.World.Terrain.HeightAt(post.transform.position), Is.EqualTo(p.y).Within(.01f), "Foundations must lie on a flat plot");
             }
-            Assert.That(max - min, Is.GreaterThan(7));
+            Assert.That(max - min, Is.LessThan(.01f), "Every building must stand on the same flat ground");
             Assert.That(widths.Count, Is.GreaterThanOrEqualTo(3)); Assert.That(floors.Count, Is.GreaterThanOrEqualTo(4));
             foreach (var pickup in game.World.Pickups)
                 Assert.That(pickup.transform.position.y - game.World.Terrain.HeightAt(pickup.transform.position), Is.EqualTo(1.2f).Within(.3f));
             var p1 = new Vector3(-80, 0, 20);
             Assert.That(Physics.Raycast(p1 + Vector3.up * 20, Vector3.down, out var hit, 30, TownPhysics.GroundMask), Is.True);
-            Assert.That(hit.point.y, Is.EqualTo(game.World.Terrain.HeightAt(p1)).Within(.1f), "The rendered ramps must also be physical terrain");
+            Assert.That(hit.point.y, Is.EqualTo(game.World.Terrain.HeightAt(p1)).Within(.1f), "The rendered ground must also be physical terrain");
             Assert.That(game.World.Terrain.HeightAt(new Vector3(0, 0, 39.99f)), Is.EqualTo(game.World.Terrain.HeightAt(new Vector3(0, 0, 40.01f))).Within(.01f));
             yield return null;
         }

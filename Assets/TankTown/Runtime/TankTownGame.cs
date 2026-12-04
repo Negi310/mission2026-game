@@ -88,9 +88,14 @@ namespace TankTown
         private static void StartFullscreen()
         {
             if (Application.isBatchMode) return;
-            // Override an older windowed player preference once, at startup.
-            var desktop = Screen.currentResolution;
-            Screen.SetResolution(desktop.width, desktop.height, FullScreenMode.FullScreenWindow);
+            // Override an older saved size once, at startup. Use the monitor's own size: in a borderless
+            // fullscreen window Screen.currentResolution can report the saved size (say 1440x900 left by a
+            // check run), which would then be stretched over a 16:9 monitor.
+            var monitor = Screen.mainWindowDisplayInfo;
+            int width = monitor.width > 0 ? monitor.width : Display.main.systemWidth;
+            int height = monitor.height > 0 ? monitor.height : Display.main.systemHeight;
+            if (width <= 0 || height <= 0) { var desktop = Screen.currentResolution; width = desktop.width; height = desktop.height; }
+            Screen.SetResolution(width, height, FullScreenMode.FullScreenWindow);
         }
 #endif
 

@@ -29,10 +29,11 @@ namespace TankTown
             if(next&&!visible)
             {
                 guideOpen=false;
-                carousel.Set("ひとやすみ","",new[]{
-                    new TankTownCardCarousel.Choice("つづける","","",TankTownCardCarousel.Pink,game.TogglePause),
-                    new TankTownCardCarousel.Choice("あそびかた","","",new Color(.62f,.28f,.96f),()=>guideOpen=true),
-                    new TankTownCardCarousel.Choice("タイトルへ","","",new Color(.06f,.7f,.9f),game.ReturnToTitle)});
+                // No heading: the paused town stays visible above the buttons.
+                carousel.Set("","",new[]{
+                    new TankTownCardCarousel.Choice("つづける","","",TankTownCardCarousel.Pink,game.TogglePause,MenuIcon.Play),
+                    new TankTownCardCarousel.Choice("あそびかた","","",new Color(.62f,.28f,.96f),()=>guideOpen=true,MenuIcon.Help),
+                    new TankTownCardCarousel.Choice("タイトルへ","","",new Color(.06f,.7f,.9f),game.ReturnToTitle,MenuIcon.Home)});
             }
             visible=next;
             carousel.Root.SetActive(next&&!guideOpen); guide.Root.SetActive(next&&guideOpen);
