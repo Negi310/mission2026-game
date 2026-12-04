@@ -36,6 +36,8 @@ namespace TankTown
         internal TankPickupDisplay PickupDisplay { get; private set; }
         public TankTownEffects Effects { get; private set; }
         public TankTownAudio Sound { get; private set; }
+        internal TankTownCues Cues { get; private set; }
+        internal TankTownMusic Music { get; private set; }
         public TankMotor Tank { get; private set; }
         public TankItems Items { get; private set; }
         public TankTownWorld World { get; private set; }
@@ -70,8 +72,6 @@ namespace TankTown
         private void ReturnDamageQuery(TownDamageQuery query) { query.Clear(); damageQueries.Push(query); }
         private System.Random debrisRandom;
         internal int ActiveDebrisCount => debris.Count;
-        private readonly List<AudioClip> clips = new List<AudioClip>();
-        private AudioSource speaker;
         private bool ownedSettings, oldDebrisIgnore, oldTankIgnore, oldRewardIgnore, oldPedestrianDebrisIgnore, oldPedestrianIgnore;
         private UniversalRenderPipelineAsset toyPipeline;
         private RenderPipelineAsset previousPipeline;
@@ -128,6 +128,14 @@ namespace TankTown
             soundRoot.transform.SetParent(transform, false);
             Sound = soundRoot.AddComponent<TankTownAudio>();
             Sound.Initialize(this);
+            var cueRoot = new GameObject("Cue sounds");
+            cueRoot.transform.SetParent(transform, false);
+            Cues = cueRoot.AddComponent<TankTownCues>();
+            Cues.Initialize(this);
+            var musicRoot = new GameObject("Music");
+            musicRoot.transform.SetParent(transform, false);
+            Music = musicRoot.AddComponent<TankTownMusic>();
+            Music.Initialize(this);
             oldDebrisIgnore = Physics.GetIgnoreLayerCollision(TownPhysics.DebrisLayer, TownPhysics.DebrisLayer);
             oldTankIgnore = Physics.GetIgnoreLayerCollision(TownPhysics.TankLayer, TownPhysics.DebrisLayer);
             oldRewardIgnore = Physics.GetIgnoreLayerCollision(TownPhysics.RewardLayer, TownPhysics.DebrisLayer);
@@ -160,9 +168,6 @@ namespace TankTown
             Input.StagePressed += SelectStage;
             SetupView();
             if (!playAfterReload) TitlePreview = new TownTitlePreview(this);
-            speaker = gameObject.AddComponent<AudioSource>();
-            speaker.spatialBlend = 0;
-            speaker.playOnAwake = false;
             Presentation = new TankTownRoundFlow(this, CameraRig.GetComponent<Camera>());
             gameObject.AddComponent<TankTownHUD>().Initialize(this);
             CameraRig.Paused = true;
@@ -347,9 +352,9 @@ namespace TankTown
 
         public void TogglePause()
         {
-            if (State == RoundState.Ready && HowToOpen) { HowToOpen = false; return; }
-            if (State == RoundState.Playing) { State = RoundState.Paused; CameraRig.Paused = true; Sound.SetPaused(true); speaker.Pause(); Time.timeScale = 0; }
-            else if (State == RoundState.Paused) { State = RoundState.Playing; clockAt = Time.realtimeSinceStartupAsDouble; CameraRig.Paused = false; Sound.SetPaused(false); speaker.UnPause(); Time.timeScale = 1; }
+            if (State == RoundState.Ready && HowToOpen) { HowToOpen = false; Cues.Play(TownCue.PauseClose); return; }
+            if (State == RoundState.Playing) { State = RoundState.Paused; CameraRig.Paused = true; Sound.SetPaused(true); Cues.SetPaused(true); Cues.Play(TownCue.PauseOpen); Time.timeScale = 0; }
+            else if (State == RoundState.Paused) { State = RoundState.Playing; clockAt = Time.realtimeSinceStartupAsDouble; CameraRig.Paused = false; Sound.SetPaused(false); Cues.SetPaused(false); Cues.Play(TownCue.PauseClose); Time.timeScale = 1; }
         }
 
         private void OnApplicationFocus(bool focus) { if (!focus && IsPlaying) TogglePause(); }
@@ -379,7 +384,7 @@ namespace TankTown
             if (Remaining <= 0)
             {
                 State = RoundState.Results; CameraRig.CancelTransition(); CameraRig.Paused = true;
-                PickupDisplay.Clear(); Items.FinishRound(); Sound.StopAll(); speaker.Stop(); Time.timeScale = 0;
+                PickupDisplay.Clear(); Items.FinishRound(); Sound.StopAll(); Cues.StopRound(); Cues.Play(TownCue.TimeUp); Time.timeScale = 0;
                 NewBest = RoundScore > BestScore;
                 BestScore = Mathf.Max(BestScore, RoundScore);
                 RoundRecord = Ranking.Submit(RoundScore, CitySeed, out int finalRank);
@@ -584,26 +589,6 @@ namespace TankTown
             return count;
         }
 
-        public void PlayTone(float frequency, float duration, float volume)
-        {
-            // Cached synthesized arcade sounds, including a distinct pickup chime.
-            int index = frequency >= 300 ? 3 : frequency > 100 ? 0 : frequency > 70 ? 1 : 2;
-            while (clips.Count <= index) clips.Add(null);
-            if (clips[index] == null)
-            {
-                int count = Mathf.CeilToInt(22050 * duration);
-                var data = new float[count];
-                for (int i = 0; i < count; i++)
-                {
-                    float t = (float)i / count;
-                    data[i] = Mathf.Sin(2 * Mathf.PI * frequency * (1 - .5f * t) * i / 22050f) * (1 - t) * (1 - t);
-                }
-                clips[index] = AudioClip.Create("Arcade impact", count, 1, 22050, false);
-                clips[index].SetData(data, 0);
-            }
-            speaker.PlayOneShot(clips[index], volume);
-        }
-
         private void OnDestroy()
         {
             Time.timeScale = 1;
@@ -613,7 +598,6 @@ namespace TankTown
             Physics.IgnoreLayerCollision(TownPhysics.RewardLayer, TownPhysics.DebrisLayer, oldRewardIgnore);
             Physics.IgnoreLayerCollision(TownPhysics.PedestrianLayer, TownPhysics.DebrisLayer, oldPedestrianDebrisIgnore);
             Physics.IgnoreLayerCollision(TownPhysics.PedestrianLayer, TownPhysics.PedestrianLayer, oldPedestrianIgnore);
-            foreach (var clip in clips) if (clip != null) Destroy(clip);
             TitlePreview?.Dispose();
             if (ownedSettings) Destroy(Settings);
             if (lightingProfile != null)

@@ -100,6 +100,9 @@ exeだけ取り出さず、同梱フォルダごと保持してください。
 更新は新しいZIPを別フォルダへ展開してください。
 ランキングは同じPC・Windowsユーザーなら引き継ぎます。
 
+音楽: 魔王魂（https://maou.audio/）、甘茶の音楽工房（https://amachamusic.chagasi.com/）
+効果音: 効果音ラボ（https://soundeffect-lab.info/）
+
 最新バージョン: https://github.com/Negi310/mission2026-game/releases/latest
 ソース: $($info.sourceCommit)
 Unity: $($info.unityVersion)

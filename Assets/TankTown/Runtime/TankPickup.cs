@@ -123,7 +123,7 @@ namespace TankTown
             Collected = true;
             trigger.enabled = false;
             game.Effects.Pickup(transform.position + Vector3.up, TankStats.Color(Kind));
-            game.PlayTone(520, .22f, .18f);
+            game.Cues.Play(TownCue.Pickup);
             game.PickupDisplay.Show(this);
             return true;
         }

@@ -142,7 +142,7 @@ namespace TankTown
         {
             if (!game.IsPlaying || game.Tank.Respawning || Held == ItemKind.None || Weapon != ItemKind.None) return false;
             Weapon = Held; Held = ItemKind.None; weaponTime = Duration(Weapon);
-            game.PlayTone(440, .25f, .2f);
+            game.Cues.Play(TownCue.ItemUse);
             if (Weapon == ItemKind.MegaBeam)
             {
                 game.Tank.SetBeamElevation(true);
