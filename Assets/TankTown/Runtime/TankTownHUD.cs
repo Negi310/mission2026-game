@@ -14,6 +14,7 @@ namespace TankTown
         private Transform canvas;
         private GameObject gameplay, titleScreen;
         private TankTownTitleScreen titleView;
+        internal TankTownTitleScreen TitleView => titleView;
         private TankTownPauseScreen pauseView;
         internal bool ConfirmMenu()
         {

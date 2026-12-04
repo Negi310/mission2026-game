@@ -35,6 +35,22 @@ namespace TankTown
             game.ToggleHowTo(); yield return new WaitForSecondsRealtime(.3f); Capture("wheel-help");
             game.Input.PulsePad(0); yield return null;
             if(game.HowToOpen || game.State != RoundState.Ready) { Debug.LogError("WHEEL MENU FAILED: tutorial return"); Application.Quit(1); yield break; }
+            // 「せってい」：最後のカードの「せってい」が中央に来るまで、ハンドルを右へ1回ずつ切る。
+            // ボタンで開き、BGM と SE を1段階ずつ下げ、ボタンで「もどる」まで進んで閉じる。
+            var title = game.GetComponent<TankTownHUD>().TitleView;
+            for (int i = 0; i < 6 && title.Cards.Selected != TankTownTitleScreen.SettingsCard; i++)
+            { game.Input.SetWheel(1); yield return new WaitForSecondsRealtime(.2f); game.Input.SetWheel(0); yield return new WaitForSecondsRealtime(.3f); }
+            yield return new WaitForSecondsRealtime(.2f); Capture("wheel-title-settings");
+            game.Input.PulsePad(0); yield return new WaitForSecondsRealtime(.3f);
+            if(!game.SettingsOpen) { Debug.LogError("WHEEL MENU FAILED: settings card"); Application.Quit(1); yield break; }
+            game.Input.SetWheel(-1); yield return new WaitForSecondsRealtime(.2f); game.Input.SetWheel(0); yield return new WaitForSecondsRealtime(.3f);
+            game.Input.PulsePad(0); yield return new WaitForSecondsRealtime(.3f);
+            game.Input.SetWheel(-1); yield return new WaitForSecondsRealtime(.2f); game.Input.SetWheel(0); yield return new WaitForSecondsRealtime(.3f);
+            Capture("wheel-settings");
+            game.Input.PulsePad(0); yield return new WaitForSecondsRealtime(.3f); Capture("wheel-settings-close");
+            game.Input.PulsePad(0); yield return null;
+            Debug.Log($"WHEEL MENU SETTINGS: open={game.SettingsOpen}, music={game.Volume.Music}, sound={game.Volume.Sound}, state={game.State}");
+            if(game.SettingsOpen || game.Volume.Music != 9 || game.Volume.Sound != 9 || game.State != RoundState.Ready) { Debug.LogError("WHEEL MENU FAILED: settings"); Application.Quit(1); yield break; }
             game.StartOrRestart(); yield return null;
             game.TogglePause(); yield return new WaitForSecondsRealtime(.3f); Capture("wheel-pause");
             game.Input.SetWheel(1); yield return new WaitForSecondsRealtime(.2f); game.Input.SetWheel(0);
@@ -60,7 +76,7 @@ namespace TankTown
             yield return new WaitForSecondsRealtime(.35f); game.Input.PulsePad(0);
             yield return new WaitForSecondsRealtime(.3f); Capture("wheel-records");
             if (!game.GetComponent<TankTownHUD>().ResultsView.DetailsOpen) { Debug.LogError("WHEEL MENU FAILED: result confirm"); Application.Quit(1); yield break; }
-            Debug.Log("WHEEL MENU SMOKE COMPLETE: title, steering, howto, pause, pause guide, results, records, firing burst and held-pressure guard, text geometry at 1280x720, 1024x768, 1920x1080"); Application.Quit(0);
+            Debug.Log("WHEEL MENU SMOKE COMPLETE: title, steering, howto, settings, pause, pause guide, results, records, firing burst and held-pressure guard, text geometry at 1280x720, 1024x768, 1920x1080"); Application.Quit(0);
         }
 
         private static void ValidateText()

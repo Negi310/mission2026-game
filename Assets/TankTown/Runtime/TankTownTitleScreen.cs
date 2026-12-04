@@ -7,8 +7,13 @@ namespace TankTown
         private readonly TankTownGame game;
         private readonly TankTownCardCarousel carousel;
         private readonly TankTownMenuLayout help;
+        private readonly TankTownSettingsScreen settings;
         private readonly GameObject root;
+        private bool settingsShown;
         public GameObject Root => root;
+        internal TankTownSettingsScreen Settings => settings;
+        internal TankTownCardCarousel Cards => carousel;
+        internal const int SettingsCard = 5;
         public TankTownTitleScreen(TankTownGame owner, Transform canvas, Font font, Font displayFont, ToyHudStyle style)
         {
             game = owner;
@@ -21,27 +26,39 @@ namespace TankTown
                 Stage("大きな街", new Color(.62f,.28f,.96f), TownStage.BigCity, MenuIcon.BigCity),
                 Stage("お菓子の街", TankTownCardCarousel.Pink, TownStage.CandyTown, MenuIcon.Candy),
                 Stage("遊園地", new Color(1,.62f,.08f), TownStage.AmusementPark, MenuIcon.Amusement),
-                new TankTownCardCarousel.Choice("あそびかた", "", "", new Color(.13f,.68f,.45f), game.ToggleHowTo, MenuIcon.Help)
+                new TankTownCardCarousel.Choice("あそびかた", "", "", new Color(.13f,.68f,.45f), game.ToggleHowTo, MenuIcon.Help),
+                new TankTownCardCarousel.Choice("せってい", "", "", new Color(.22f,.4f,.88f), game.ToggleSettings, MenuIcon.Settings)
             }, (int)game.Stage);
             help = new TankTownMenuLayout("How to overlay", root.transform, font, style, new Color(.08f,.35f,.7f,.96f));
             var tutorial = new TankTownHowToScreen(game, help, style);
             tutorial.Play.onClick.RemoveAllListeners(); tutorial.Play.onClick.AddListener(game.ToggleHowTo);
             tutorial.Play.GetComponentInChildren<Text>().text = "もどる";
             help.Root.SetActive(false);
+            settings = new TankTownSettingsScreen(game, root.transform, font, style);
         }
         private TankTownCardCarousel.Choice Stage(string label, Color color, TownStage stage, MenuIcon icon)
             => new TankTownCardCarousel.Choice(label, "", "", color, () => {game.SelectStage(stage); game.StartOrRestart();}, icon);
         public bool Confirm()
         {
             if(game.HowToOpen){game.ToggleHowTo(); return true;}
-            return carousel.Confirm();
+            if(game.SettingsOpen) return settings.Confirm();
+            bool handled = carousel.Confirm();
+            // 同じ押し込みが設定の画面に届かないよう、開いたその場で準備する。
+            if(game.SettingsOpen) ShowSettings();
+            return handled;
         }
+        private void ShowSettings(){ if(!settingsShown) settings.Open(); settingsShown = true; }
         public void Fit()
         {
-            carousel.Root.SetActive(!game.HowToOpen);
+            // マウスで「せってい」を押したときも、ここで開いたことに気づいて最初の行から始める。
+            if(game.SettingsOpen) ShowSettings(); else settingsShown = false;
+            carousel.Root.SetActive(!game.HowToOpen && !game.SettingsOpen);
             help.Root.SetActive(game.HowToOpen);
-            if(game.HowToOpen) help.Fit(); else carousel.Tick(Time.unscaledDeltaTime);
+            settings.Root.SetActive(game.SettingsOpen);
+            if(game.HowToOpen) help.Fit();
+            else if(game.SettingsOpen) settings.Tick(Time.unscaledDeltaTime);
+            else carousel.Tick(Time.unscaledDeltaTime);
         }
-        public void Dispose(){Object.Destroy(help.Root);}
+        public void Dispose(){Object.Destroy(help.Root); Object.Destroy(settings.Root);}
     }
 }

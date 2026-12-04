@@ -103,7 +103,8 @@ namespace TankTown
                 groupGains[i] = Mathf.Min(1, budget / Mathf.Max(.0001f, groupVolumes[i]));
                 total += groupVolumes[i] * groupGains[i];
             }
-            float masterGain = Mathf.Min(1, .9f / Mathf.Max(.0001f, total));
+            // 「せってい」の SE の大きさは、重なりの調整のあとで全体に掛ける。
+            float masterGain = Mathf.Min(1, .9f / Mathf.Max(.0001f, total)) * game.Volume.SoundGain;
             for (int i = 0; i < voices.Length; i++)
                 if (voices[i] != null) voices[i].volume = voices[i].isPlaying ? baseVolumes[i] * groupGains[Group(i)] * masterGain : 0;
         }

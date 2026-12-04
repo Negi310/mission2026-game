@@ -5,7 +5,7 @@ namespace TankTown
 {
     internal enum ResultArtKind { Panel, Details, Emblem, Action, Party, Confetti, TitleDecor, TitleAction, Guide, MenuAction, MenuArrow }
     // Pictures on the menu buttons' badges, and the direction of a carousel arrow.
-    internal enum MenuIcon { None, Town, BigCity, Candy, Amusement, Help, Play, Home, Retry, Records, Back, Left, Right }
+    internal enum MenuIcon { None, Town, BigCity, Candy, Amusement, Help, Play, Home, Retry, Records, Back, Left, Right, Settings }
 
     // Bright toy-like vector artwork. Decorations never intercept result controls.
     public sealed class TankTownResultArt : MaskableGraphic
@@ -324,6 +324,17 @@ namespace TankTown
                 case MenuIcon.Back:
                     Triangle(vh, new Vector2(cx - s * .95f, cy), new Vector2(cx - s * .1f, cy - s * .72f), new Vector2(cx - s * .1f, cy + s * .72f), ink);
                     Box(vh, cx - s * .2f, cy - s * .26f, s * 1.05f, s * .52f, ink);
+                    break;
+                case MenuIcon.Settings:
+                    // 音量のつまみが3本並んだ形。つまみの位置をずらして、調整できることを表す。
+                    float[] knobs = { -.38f, .42f, -.02f };
+                    for (int i = 0; i < 3; i++)
+                    {
+                        float y = cy + (i - 1) * s * .6f, knob = cx + s * knobs[i];
+                        Stroke(vh, new Vector2(cx - s * .8f, y), new Vector2(cx + s * .8f, y), s * .15f, ink);
+                        Dot(vh, knob, y, s * .27f, ink);
+                        Dot(vh, knob, y, s * .13f, light);
+                    }
                     break;
             }
         }
