@@ -29,8 +29,12 @@ namespace TankTown
         internal static bool SkipIntroForTests;
         internal static bool DisableRecordSavingForTests;
         internal static string RankingStorageOverrideForTests;
+        // テストで音量の保存を確かめるときの保存先。ふだんの保存先は使わない。
+        internal static string VolumeStorageOverrideForTests;
         internal TankTownRoundFlow Presentation { get; private set; }
         public bool HowToOpen { get; private set; }
+        public bool SettingsOpen { get; private set; }
+        internal TankTownVolume Volume { get; private set; }
         public TankInput Input { get; private set; }
         public TankStats Stats { get; private set; }
         internal TankPickupDisplay PickupDisplay { get; private set; }
@@ -124,6 +128,8 @@ namespace TankTown
             LoadStageRanking();
             Stats = new TankStats(Settings);
             Effects = gameObject.AddComponent<TankTownEffects>();
+            Volume = new TankTownVolume(!string.IsNullOrEmpty(VolumeStorageOverrideForTests) ? VolumeStorageOverrideForTests
+                : DisableRecordSavingForTests ? null : TankTownVolume.DefaultKey);
             var soundRoot = new GameObject("Sound effects");
             soundRoot.transform.SetParent(transform, false);
             Sound = soundRoot.AddComponent<TankTownAudio>();
@@ -276,6 +282,7 @@ namespace TankTown
             if (State == RoundState.Ready)
             {
                 HowToOpen = false;
+                if (SettingsOpen) { SettingsOpen = false; Volume.Save(); }
                 State = RoundState.Starting;
                 Presentation.BeginStart(false);
                 if (SkipIntroForTests && PrepareSelectedStage()) FinishIntro();
@@ -340,7 +347,15 @@ namespace TankTown
             RenderSettings.fogEndDistance = overview ? Mathf.Max(700, extent * 5.2f) : 410;
         }
 
-        public void ToggleHowTo() { if (State == RoundState.Ready) HowToOpen = !HowToOpen; }
+        public void ToggleHowTo() { if (State == RoundState.Ready && !SettingsOpen) HowToOpen = !HowToOpen; }
+
+        // タイトルの「せってい」を開け閉めする。閉じるときに音量を保存する。
+        public void ToggleSettings()
+        {
+            if (State != RoundState.Ready || HowToOpen) return;
+            SettingsOpen = !SettingsOpen;
+            if (!SettingsOpen) { Volume.Save(); Cues.Play(TownCue.PauseClose); }
+        }
 
         public void ReturnToTitle()
         {
@@ -353,6 +368,7 @@ namespace TankTown
         public void TogglePause()
         {
             if (State == RoundState.Ready && HowToOpen) { HowToOpen = false; Cues.Play(TownCue.PauseClose); return; }
+            if (State == RoundState.Ready && SettingsOpen) { ToggleSettings(); return; }
             if (State == RoundState.Playing) { State = RoundState.Paused; CameraRig.Paused = true; Sound.SetPaused(true); Cues.SetPaused(true); Cues.Play(TownCue.PauseOpen); Time.timeScale = 0; }
             else if (State == RoundState.Paused) { State = RoundState.Playing; clockAt = Time.realtimeSinceStartupAsDouble; CameraRig.Paused = false; Sound.SetPaused(false); Cues.SetPaused(false); Cues.Play(TownCue.PauseClose); Time.timeScale = 1; }
         }

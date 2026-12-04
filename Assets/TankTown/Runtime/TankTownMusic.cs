@@ -82,7 +82,8 @@ namespace TankTown
                 if (wait > 0) { wait -= dt; return; }
                 source.Play(); started = true;
             }
-            float target = Volumes[(int)Current] * (game.State == RoundState.Paused ? PausedShare : 1);
+            // 「せってい」の BGM の大きさを掛ける。変えると、フェードと同じ速さで追いつく。
+            float target = Volumes[(int)Current] * (game.State == RoundState.Paused ? PausedShare : 1) * game.Volume.MusicGain;
             source.volume = Mathf.MoveTowards(source.volume, target, dt * rate);
         }
     }

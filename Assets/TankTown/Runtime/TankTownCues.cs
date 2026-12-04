@@ -62,7 +62,7 @@ namespace TankTown
                 if (cue == TownCue.PauseClose && now - menuCueAt < .12) return;
                 menuCueAt = now;
             }
-            (menuCue ? menu : round).PlayOneShot(clip, Volumes[(int)cue]);
+            (menuCue ? menu : round).PlayOneShot(clip, Volumes[(int)cue] * game.Volume.SoundGain);
             played[(int)cue]++;
         }
 
@@ -76,7 +76,7 @@ namespace TankTown
             while (chainStep < ChainSteps.Length && depth >= ChainSteps[chainStep]) chainStep++;
             chain.clip = clips[(int)TownCue.Chain];
             chain.pitch = 1 + (chainStep - 1) * .07f;
-            chain.volume = Volumes[(int)TownCue.Chain];
+            chain.volume = Volumes[(int)TownCue.Chain] * game.Volume.SoundGain;
             chain.Play();
             played[(int)TownCue.Chain]++;
         }
