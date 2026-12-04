@@ -3,20 +3,20 @@ using UnityEngine;
 
 namespace TankTown
 {
-    internal enum TownSound { Cannon, Impact, Chain, BigExplosion, Debris }
+    internal enum TownSound { Cannon, Impact, Chain, BigExplosion, Debris, Collapse }
 
     public sealed class TankTownAudio : MonoBehaviour
     {
         // 発射音と大爆発に専用枠を残し、細かい連鎖でかき消さない。
         internal const int VoiceLimit = 12;
-        private readonly AudioClip[] clips = new AudioClip[4];
+        private readonly AudioClip[] clips = new AudioClip[6];
         private readonly AudioSource[] voices = new AudioSource[VoiceLimit];
         private readonly float[] baseVolumes = new float[VoiceLimit];
         private readonly float[] groupVolumes = new float[3];
         private readonly float[] groupGains = new float[3];
         private readonly double[] started = new double[VoiceLimit];
-        private readonly double[] nextAllowed = new double[5];
-        private readonly int[] played = new int[5];
+        private readonly double[] nextAllowed = new double[6];
+        private readonly int[] played = new int[6];
         private readonly System.Random variation = new System.Random(310);
         private TankTownGame game;
         internal bool Paused { get; private set; }
@@ -26,7 +26,8 @@ namespace TankTown
         internal void Initialize(TankTownGame owner)
         {
             game = owner;
-            string[] names = { "Cannon", "ExplosionA", "ExplosionB", "BigExplosion" };
+            // 4〜5番は建物の崩壊（建物ごと・上の階だけ）。
+            string[] names = { "Cannon", "ExplosionA", "ExplosionB", "BigExplosion", "Collapse", "CollapseSmall" };
             for (int i = 0; i < clips.Length; i++)
             {
                 clips[i] = Resources.Load<AudioClip>("Audio/" + names[i]);
@@ -51,14 +52,15 @@ namespace TankTown
         public void Chain(Vector3 point) => Play(TownSound.Chain, point);
         public void BigExplosion(Vector3 point) => Play(TownSound.BigExplosion, point);
         public void Debris(Vector3 point) => Play(TownSound.Debris, point);
+        public void Collapse(Vector3 point, bool whole) => Play(TownSound.Collapse, point, whole ? 4 : 5);
 
-        private void Play(TownSound kind, Vector3 point)
+        private void Play(TownSound kind, Vector3 point, int clipOverride = -1)
         {
             if (game == null || !game.IsPlaying || Paused) return;
             int key = (int)kind;
             double now = AudioSettings.dspTime;
             if (now < nextAllowed[key]) return;
-            int clipIndex = kind == TownSound.Cannon ? 0 : kind == TownSound.Impact ? 1 : kind == TownSound.BigExplosion ? 3 : 2;
+            int clipIndex = clipOverride >= 0 ? clipOverride : kind == TownSound.Cannon ? 0 : kind == TownSound.Impact ? 1 : kind == TownSound.BigExplosion ? 3 : 2;
             if (clips[clipIndex] == null) return;
             int first = kind == TownSound.Cannon ? 0 : kind == TownSound.BigExplosion ? 2 : 4;
             int end = first < 4 ? first + 2 : voices.Length;
@@ -76,13 +78,14 @@ namespace TankTown
             voice.priority = kind == TownSound.Cannon ? 32 : kind == TownSound.BigExplosion ? 48 : 128;
             float pitch = kind == TownSound.BigExplosion ? .86f : kind == TownSound.Impact ? .92f : kind == TownSound.Chain ? .95f : 1;
             voice.pitch = pitch + (float)(variation.NextDouble() - .5) * .06f;
-            baseVolumes[selected] = kind == TownSound.Cannon ? .6f : kind == TownSound.BigExplosion ? .82f : kind == TownSound.Debris ? .18f : kind == TownSound.Chain ? .42f : .58f;
+            baseVolumes[selected] = kind == TownSound.Cannon ? .6f : kind == TownSound.BigExplosion ? .82f : kind == TownSound.Debris ? .18f : kind == TownSound.Chain ? .42f : kind == TownSound.Collapse ? .5f : .58f;
             voice.volume = 0;
             voice.Play();
             BalanceVolumes();
             started[selected] = now;
             played[key]++;
-            nextAllowed[key] = now + (kind == TownSound.Debris ? .07 : kind == TownSound.Chain ? .026 : 0);
+            // 大きな連鎖で何棟も同時に崩れても、崩壊音は少し間を空けて重ねすぎない。
+            nextAllowed[key] = now + (kind == TownSound.Debris ? .07 : kind == TownSound.Chain ? .026 : kind == TownSound.Collapse ? .18 : 0);
         }
 
         private void Update() { if (game != null && game.IsPlaying && !Paused) BalanceVolumes(); }

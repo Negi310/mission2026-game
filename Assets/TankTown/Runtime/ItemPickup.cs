@@ -90,7 +90,7 @@ namespace TankTown
             Collected = true;
             RemoveArea();
             game.Effects.Pickup(transform.position + Vector3.up, ItemIcons.Color(Kind));
-            game.PlayTone(620, .2f, .2f);
+            game.Cues.Play(TownCue.Pickup);
             game.ReportSpecial(Kind);
             gameObject.SetActive(false);
             return true;

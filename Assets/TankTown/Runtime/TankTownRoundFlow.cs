@@ -93,12 +93,12 @@ namespace TankTown
                 {
                     game.FinishIntro(); goElapsed = 0;
                     Countdown = "GO!"; BeatProgress = 0;
-                    game.PlayTone(660, .12f, .17f);
+                    game.Cues.Play(TownCue.Go);
                     return;
                 }
                 int beat = Mathf.Min(2, Mathf.FloorToInt(countdownTime / BeatSeconds));
                 string next = (3 - beat).ToString();
-                if (next != Countdown) game.PlayTone(330, .07f, .11f);
+                if (next != Countdown) game.Cues.Play(TownCue.Countdown);
                 Countdown = next;
                 BeatProgress = (countdownTime / BeatSeconds) % 1;
                 return;

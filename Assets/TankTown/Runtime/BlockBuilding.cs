@@ -114,7 +114,9 @@ namespace TankTown
             CollapsedFromLevel = Mathf.Min(CollapsedFromLevel, level);
             if (Collapsed) return;
             Collapsed = true;
-            game.Effects.Collapse(transform.position + Vector3.up * (level * game.Settings.floorHeight + .5f), game.World.BuildingWidth);
+            var point = transform.position + Vector3.up * (level * game.Settings.floorHeight + .5f);
+            game.Effects.Collapse(point, game.World.BuildingWidth);
+            game.Sound.Collapse(point, level == 0);
         }
         private static float Cross(Vector2 a, Vector2 b) => a.x * b.y - a.y * b.x;
         private void ConvexHull(List<Vector2> points)

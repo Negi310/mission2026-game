@@ -88,7 +88,7 @@ namespace TankTown
                 var panel = button.gameObject;
                 var rect = (RectTransform)panel.transform; rect.pivot = Vector2.one * .5f;
                 button.navigation = new Navigation { mode = Navigation.Mode.None };
-                button.onClick.AddListener(() => { if (Selected == index) Confirm(); else { int delta = index - Selected; if (delta > items.Length / 2) delta -= items.Length; if (delta < -items.Length / 2) delta += items.Length; target += delta; } });
+                button.onClick.AddListener(() => { if (Selected == index) Confirm(); else { int delta = index - Selected; if (delta > items.Length / 2) delta -= items.Length; if (delta < -items.Length / 2) delta += items.Length; target += delta; game.Cues.Play(TownCue.Move); } });
                 cards.Add(rect); groups.Add(panel.AddComponent<CanvasGroup>()); arts.Add((TankTownResultArt)button.targetGraphic); arts[arts.Count - 1].Dimmable = true;
             }
             for (int i = 0; i < items.Length; i++)
@@ -137,9 +137,9 @@ namespace TankTown
         internal bool Confirm()
         {
             if (!ConfirmEnabled || choices.Count == 0 || confirmedFrame == Time.frameCount) return true;
-            confirmedFrame = Time.frameCount; choices[Selected].Select?.Invoke(); return true;
+            confirmedFrame = Time.frameCount; game.Cues.Play(TownCue.Confirm); choices[Selected].Select?.Invoke(); return true;
         }
-        internal void Move(int direction) { target += direction; game.PlayTone(560 + Selected * 65, .045f, .055f); }
+        internal void Move(int direction) { target += direction; game.Cues.Play(TownCue.Move); }
         internal void Tick(float dt)
             => Tick(dt, Time.unscaledTime);
 

@@ -27,8 +27,8 @@ namespace TankTown
         private readonly Image[] recordRows = new Image[TankTownRanking.Capacity];
         private readonly Text[] metrics = new Text[4];
         private readonly Button replay, showDetails, closeDetails;
-        private float elapsed, tickAt;
-        private int inputFrame = -1, fanfareNote;
+        private float elapsed;
+        private int inputFrame = -1;
         private bool showing, settled;
         internal int DisplayedScore { get; private set; }
         internal bool Counting => showing && elapsed < CountSeconds;
@@ -174,7 +174,7 @@ namespace TankTown
             menu.Fit();
             if (!showing)
             {
-                showing = true; elapsed = tickAt = 0; DetailsOpen = false; settled = false; fanfareNote = 0;
+                showing = true; elapsed = 0; DetailsOpen = false; settled = false;
                 confirmGate.Reset(Time.unscaledTimeAsDouble);
                 ResetActions();
                 roundStage.text = recordStage.text = game.StageLabel;
@@ -200,7 +200,7 @@ namespace TankTown
                     recordRows[i].color = current ? new Color(1, .8f, .89f) : new Color(1, 1, 1, i % 2 == 0 ? .85f : .35f);
                 }
                 if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(null);
-                game.PlayTone(523.25f, .12f, .10f);
+                game.Cues.Play(TownCue.ScoreCount);
             }
             confirmGate.Observe(Time.unscaledTimeAsDouble, game.Input.MenuConfirmHeld);
             actions.ConfirmEnabled = confirmGate.Ready && game.State == RoundState.Results;
@@ -235,14 +235,10 @@ namespace TankTown
             if (!settled && elapsed >= CountSeconds)
             {
                 settled = true;
-                if (game.RoundScore > 0) game.PlayTone(783.99f, .13f, .10f);
+                // 自己ベストは「レベルアップ」、上位3位以内か自己ベストなら歓声で祝う。
+                if (game.RoundScore > 0 && game.NewBest) game.Cues.Play(TownCue.NewBest);
+                if (game.RoundScore > 0 && (game.NewBest || (game.FinalRank >= 1 && game.FinalRank <= 3))) game.Cues.Play(TownCue.Cheer);
             }
-            if (game.RoundScore > 0 && elapsed >= CountSeconds + .13f + fanfareNote * .14f && fanfareNote < 3)
-            {
-                float note = fanfareNote == 0 ? 987.77f : fanfareNote == 1 ? 1174.66f : 1567.98f;
-                game.PlayTone(note, fanfareNote == 2 ? .24f : .12f, .085f); fanfareNote++;
-            }
-            if (elapsed < CountSeconds && elapsed >= tickAt) { tickAt = elapsed + .10f; game.PlayTone(Mathf.Lerp(330, 660, progress), .04f, .045f); }
         }
 
         private static float Pop(float t)
